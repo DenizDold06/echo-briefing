@@ -39,10 +39,6 @@
     font-weight:650; margin-bottom:10px; display:flex; gap:8px; align-items:center; justify-content:space-between;}
   .card h3 .l{display:flex; gap:8px; align-items:center;}
   .card h3 .dot{width:6px; height:6px; border-radius:50%; background:var(--accent);}
-  .live{font-size:9px; letter-spacing:.5px; color:#ff5a5a; display:none; align-items:center; gap:4px;}
-  .live.on{display:flex;}
-  .live::before{content:""; width:6px; height:6px; border-radius:50%; background:#ff5a5a; animation:blink 1s infinite;}
-  @keyframes blink{50%{opacity:.2;}}
 
   .weather{flex:0 0 auto;}
   .wx{display:flex; align-items:center; gap:14px;}
@@ -57,15 +53,10 @@
   .ev .d{font-size:13.5px;}
   .ev .d small{display:block; color:var(--mut); font-size:11px; margin-top:1px;}
 
-  .cam{flex:1 1 auto; position:relative; padding:0; overflow:hidden;}
-  .cam video{width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:none;}
-  .cam .camhint{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; padding:14px; color:var(--mut); font-size:12.5px; line-height:1.4;}
-  .cam .camhint .big{font-size:30px;}
-  .cam .camh3{position:absolute; top:12px; left:14px; z-index:2; font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:#fff; text-shadow:0 1px 4px #000; display:flex; gap:8px; align-items:center;}
-  .cam .greet{position:absolute; left:14px; bottom:12px; z-index:2; background:rgba(0,0,0,.45); backdrop-filter:blur(4px); padding:6px 12px; border-radius:20px; font-size:13px; display:none;}
-  .cambtns{position:absolute; right:12px; bottom:12px; z-index:2; display:flex; gap:8px;}
-  .cbtn{border:none; cursor:pointer; background:rgba(255,255,255,.14); color:#fff; border-radius:12px; padding:7px 11px; font-size:12px; backdrop-filter:blur(4px);}
-  .cbtn.primary{background:var(--accent);}
+  .brief{flex:1 1 auto;}
+  .brief .tag{display:inline-block; background:rgba(69,201,255,.14); color:var(--accent2);
+    font-size:10px; font-weight:650; padding:3px 9px; border-radius:20px; margin-bottom:9px; letter-spacing:.5px;}
+  .brief p{font-size:13px; line-height:1.5; color:#d7dce4;}
 
   .lights{flex:0 0 auto;}
   .lrow{display:flex; align-items:center; justify-content:space-between; padding:5px 0;}
@@ -74,6 +65,7 @@
   .toggle::after{content:""; position:absolute; width:20px; height:20px; border-radius:50%; background:#fff; top:3px; left:3px; transition:left .2s;}
   .toggle.on{background:var(--accent);}
   .toggle.on::after{left:23px;}
+  .demo{font-size:10px; color:#6b7280; margin-top:6px;}
 
   footer{display:flex; align-items:center; gap:14px; z-index:1;}
   .mic{width:58px; height:58px; border-radius:50%; flex:0 0 auto; border:none; cursor:pointer;
@@ -86,6 +78,10 @@
     padding:11px 16px; height:58px; display:flex; align-items:center;}
   .bubble .txt{font-size:13.5px; color:#d7dce4; line-height:1.35;}
   .bubble .txt b{color:var(--accent);}
+  .chatbtn{flex:0 0 auto; height:58px; padding:0 18px; border-radius:15px; text-decoration:none;
+    background:linear-gradient(145deg,#6b4bff,#9b45ff); color:#fff; font-weight:650; font-size:14px;
+    display:flex; align-items:center; gap:8px; box-shadow:0 8px 24px rgba(123,75,255,.35);}
+  .chatbtn:active{transform:scale(.96);}
 
   .flag{position:absolute; bottom:9px; right:16px; font-size:9px; color:#49505d; letter-spacing:.6px; z-index:2;}
   .wake{position:absolute; bottom:9px; left:16px; font-size:9px; color:#49505d; letter-spacing:.4px; z-index:2;}
@@ -112,8 +108,8 @@
       <div class="col">
         <div class="card weather">
           <h3><span class="l"><span class="dot"></span>Wetter · Friedrichshafen</span></h3>
-          <div class="wx"><div class="ico">🌤️</div><div class="temp">4°</div>
-            <div class="meta">Teils bewölkt · gefühlt 1°<br>Max 6° · Min −1° · Regen 10%</div></div>
+          <div class="wx"><div class="ico" id="wxIco">🌡️</div><div class="temp" id="wxTemp">–°</div>
+            <div class="meta" id="wxMeta">lädt …</div></div>
         </div>
         <div class="card agenda">
           <h3><span class="l"><span class="dot"></span>Dein Tag</span></h3>
@@ -124,34 +120,28 @@
       </div>
 
       <div class="col">
-        <div class="card cam" id="camCard">
-          <div class="camh3">📷 Kamera <span class="live" id="camLive">LIVE</span></div>
-          <video id="video" playsinline muted></video>
-          <div class="camhint" id="camHint">
-            <div class="big">📷</div>
-            <div>Tippen, um die Kamera zu starten<br><span style="font-size:11px;opacity:.7">(fragt nach Erlaubnis)</span></div>
-          </div>
-          <div class="greet" id="camGreet">👋 Hey Deniz!</div>
-          <div class="cambtns" id="camBtns" style="display:none">
-            <button class="cbtn" id="snap">📸 Foto</button>
-            <button class="cbtn primary" id="camOff">Aus</button>
-          </div>
+        <div class="card brief">
+          <h3><span class="l"><span class="dot"></span>Briefing</span></h3>
+          <span class="tag">SPÄTER VON CLAUDE</span>
+          <p>Ruhiger Tag. Nach der Schule hast du Zeit bis 16:30. Termine und Mails fasse ich dir zusammen, sobald der Assistent dran ist.</p>
         </div>
         <div class="card lights">
           <h3><span class="l"><span class="dot"></span>Licht</span></h3>
           <div class="lrow"><div class="n">💡 Wohnzimmer</div><div class="toggle on" data-l></div></div>
           <div class="lrow"><div class="n">🖥️ Schreibtisch</div><div class="toggle" data-l></div></div>
+          <div class="demo">Demo – echte Hue-Steuerung kommt mit dem Server.</div>
         </div>
       </div>
     </div>
 
     <footer>
       <button class="mic" id="mic">🎙️</button>
-      <div class="bubble"><div class="txt" id="bubble">Tippe aufs Mikro und sprich – z.&nbsp;B. „Wie wird das Wetter?"</div></div>
+      <div class="bubble"><div class="txt" id="bubble">Tippe aufs Mikro (Demo) oder rechts auf Claude für echten Chat.</div></div>
+      <a class="chatbtn" href="https://claude.ai" target="_blank" rel="noopener">💬 Claude</a>
     </footer>
 
-    <div class="wake">Wake-Word: <b>„Alexa"</b> (frei wählbar)</div>
-    <div class="flag">PROTOTYP · BEISPIELDATEN</div>
+    <div class="wake">Wake-Word später: <b>„Hey Claude"</b></div>
+    <div class="flag">DEIN DASHBOARD</div>
   </div>
 </div>
 
@@ -160,6 +150,7 @@
   function fit(){const s=Math.min(window.innerWidth/960,window.innerHeight/480);screen.style.transform='scale('+s+')';}
   fit();window.addEventListener('resize',fit);window.addEventListener('orientationchange',()=>setTimeout(fit,200));
 
+  // Uhr
   const days=["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
   const months=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
   function tick(){const n=new Date();
@@ -168,62 +159,58 @@
     const h=n.getHours();document.getElementById('greet-sub').textContent=h<11?"Hier ist dein Überblick für heute.":h<18?"Dein Nachmittag im Blick.":"Dein Abend im Blick.";}
   tick();setInterval(tick,10000);
 
-  document.querySelectorAll('[data-l]').forEach(t=>t.addEventListener('click',()=>t.classList.toggle('on')));
-
-  const camCard=document.getElementById('camCard'), video=document.getElementById('video'),
-        camHint=document.getElementById('camHint'), camLive=document.getElementById('camLive'),
-        camBtns=document.getElementById('camBtns'), camGreet=document.getElementById('camGreet');
-  let stream=null;
-  async function startCam(){
-    if(stream) return;
+  // Echtes Wetter (Open-Meteo, kostenlos, kein Schlüssel) – Friedrichshafen
+  function wxIcon(c){
+    if(c===0)return"☀️"; if(c<=2)return"🌤️"; if(c===3)return"☁️";
+    if(c===45||c===48)return"🌫️"; if(c>=51&&c<=57)return"🌦️";
+    if(c>=61&&c<=67)return"🌧️"; if(c>=71&&c<=77)return"🌨️";
+    if(c>=80&&c<=82)return"🌦️"; if(c>=85&&c<=86)return"🌨️";
+    if(c>=95)return"⛈️"; return"🌡️";}
+  function wxText(c){
+    if(c===0)return"Klar"; if(c<=2)return"Teils bewölkt"; if(c===3)return"Bewölkt";
+    if(c===45||c===48)return"Nebel"; if(c>=51&&c<=57)return"Nieselregen";
+    if(c>=61&&c<=67)return"Regen"; if(c>=71&&c<=77)return"Schnee";
+    if(c>=80&&c<=82)return"Schauer"; if(c>=85&&c<=86)return"Schneeschauer";
+    if(c>=95)return"Gewitter"; return"–";}
+  async function loadWeather(){
     try{
-      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
-      video.srcObject=stream; await video.play();
-      video.style.display='block'; camHint.style.display='none'; camLive.classList.add('on');
-      camBtns.style.display='flex'; setTimeout(()=>camGreet.style.display='block',500);
+      const u="https://api.open-meteo.com/v1/forecast?latitude=47.6558&longitude=9.4753&current=temperature_2m,weather_code,apparent_temperature&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBerlin";
+      const r=await fetch(u); const d=await r.json();
+      const cur=d.current, day=d.daily;
+      document.getElementById('wxIco').textContent=wxIcon(cur.weather_code);
+      document.getElementById('wxTemp').textContent=Math.round(cur.temperature_2m)+"°";
+      document.getElementById('wxMeta').innerHTML=
+        wxText(cur.weather_code)+" · gefühlt "+Math.round(cur.apparent_temperature)+"°<br>"+
+        "Max "+Math.round(day.temperature_2m_max[0])+"° · Min "+Math.round(day.temperature_2m_min[0])+"° · Regen "+day.precipitation_probability_max[0]+"%";
     }catch(e){
-      camHint.innerHTML='<div class="big">🚫</div><div>Kamera nicht erlaubt.<br><span style="font-size:11px;opacity:.7">Im Browser Zugriff erlauben.</span></div>';
+      document.getElementById('wxMeta').textContent="Wetter gerade nicht erreichbar.";
     }
   }
-  function stopCam(){ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
-    video.style.display='none'; camHint.style.display='flex'; camHint.innerHTML='<div class="big">📷</div><div>Tippen, um die Kamera zu starten<br><span style="font-size:11px;opacity:.7">(fragt nach Erlaubnis)</span></div>';
-    camLive.classList.remove('on'); camBtns.style.display='none'; camGreet.style.display='none';}
-  camHint.addEventListener('click',startCam);
-  document.getElementById('camOff').addEventListener('click',(e)=>{e.stopPropagation();stopCam();});
-  document.getElementById('snap').addEventListener('click',(e)=>{e.stopPropagation();
-    camGreet.textContent='📸 Foto gespeichert!'; camGreet.style.display='block';
-    setTimeout(()=>{camGreet.textContent='👋 Hey Deniz!';},1500);});
+  loadWeather(); setInterval(loadWeather, 30*60*1000);
 
+  // Licht-Demo
+  document.querySelectorAll('[data-l]').forEach(t=>t.addEventListener('click',()=>t.classList.toggle('on')));
+
+  // Mikro-Demo
   const mic=document.getElementById('mic'), bubble=document.getElementById('bubble');
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const replies={
-    wetter:"In Friedrichshafen heute <b>teils bewölkt, 4°</b>. Jacke reicht.",
-    termin:"Dein nächster Termin: <b>Berufsschule um 08:30</b>, Raum 204.",
-    wecker:"Wecker für <b>morgen 06:45</b> gestellt. ⏰",
-    licht:"Alles klar – ich schalte das <b>Licht</b>. 💡",
-    mail:"Du hast <b>3 neue Mails</b>, eine wichtige vom Vermieter."
-  };
   function answer(t){t=(t||'').toLowerCase();
-    if(t.includes('wetter'))return replies.wetter;
-    if(t.includes('termin')||t.includes('kalender'))return replies.termin;
-    if(t.includes('wecker')||t.includes('weck'))return replies.wecker;
-    if(t.includes('licht')||t.includes('lampe'))return replies.licht;
-    if(t.includes('mail')||t.includes('post'))return replies.mail;
+    if(t.includes('wetter'))return "Steht oben in der Wetter-Kachel – echtes Wetter für Friedrichshafen. ☁️";
+    if(t.includes('termin')||t.includes('kalender'))return "Dein nächster Termin: <b>Berufsschule 08:30</b>, Raum 204.";
     if(!t)return "Ich hab nichts verstanden – nochmal?";
-    return "Verstanden: „"+t+"\". Das hänge ich später an Claude an.";}
+    return "Verstanden: „"+t+"\". Echte Antworten gibt's über den Claude-Button. 💬";}
   let busy=false;
   mic.addEventListener('click',()=>{
     if(busy)return; busy=true; mic.classList.add('listening');
     bubble.innerHTML='<span class="txt">Ich höre zu …</span>';
     if(SR){
       const r=new SR(); r.lang='de-DE'; r.maxAlternatives=1;
-      r.onresult=e=>{const t=e.results[0][0].transcript;
-        bubble.innerHTML='<span class="txt">'+answer(t)+'</span>';};
-      r.onerror=()=>{bubble.innerHTML='<span class="txt">Mikro nicht erlaubt – im Browser Zugriff geben. (Tipp: frag „Wie wird das Wetter?\")</span>';};
+      r.onresult=e=>{bubble.innerHTML='<span class="txt">'+answer(e.results[0][0].transcript)+'</span>';};
+      r.onerror=()=>{bubble.innerHTML='<span class="txt">Mikro nicht erlaubt – im Browser Zugriff geben.</span>';};
       r.onend=()=>{mic.classList.remove('listening');busy=false;};
       try{r.start();}catch(e){mic.classList.remove('listening');busy=false;}
     }else{
-      setTimeout(()=>{bubble.innerHTML='<span class="txt">'+replies.wetter+' <span style="opacity:.5;font-size:11px">(simuliert)</span></span>';mic.classList.remove('listening');busy=false;},1400);
+      setTimeout(()=>{bubble.innerHTML='<span class="txt">Für echten Chat tipp rechts auf <b>Claude</b>. 💬</span>';mic.classList.remove('listening');busy=false;},1200);
     }
   });
 </script>
