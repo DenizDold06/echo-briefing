@@ -63,6 +63,10 @@
     background:linear-gradient(145deg,#6b4bff,#9b45ff);color:#fff;font-weight:650;font-size:15px;
     display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(123,75,255,.35);}
   .flag{position:absolute;bottom:9px;right:16px;font-size:9px;color:#49505d;letter-spacing:.6px;z-index:2;}
+  .capy{flex:0 0 auto;width:56px;height:56px;cursor:pointer;animation:bob 3.4s ease-in-out infinite;}
+  @keyframes bob{50%{transform:translateY(-3px);}}
+  .capy .eyes{transform-origin:center 52px;animation:blink 4.5s infinite;}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1);}96%{transform:scaleY(.12);}}
 </style>
 </head>
 <body>
@@ -96,7 +100,21 @@
       </div>
     </div>
     <footer>
-      <div class="bubble"><div class="txt">Tipp eine Lampe an für Helligkeit & Farbe. Für echten Chat → Claude.</div></div>
+      <div class="capy" id="capy" title="Capy">
+        <svg viewBox="0 0 100 100" width="56" height="56">
+          <ellipse cx="30" cy="30" rx="9" ry="10" fill="#8a6038"/>
+          <ellipse cx="70" cy="30" rx="9" ry="10" fill="#8a6038"/>
+          <rect x="18" y="26" width="64" height="60" rx="26" fill="#a9794f"/>
+          <ellipse cx="50" cy="75" rx="26" ry="17" fill="#9c6c43"/>
+          <ellipse cx="42" cy="73" rx="3" ry="4" fill="#5a3c22"/>
+          <ellipse cx="58" cy="73" rx="3" ry="4" fill="#5a3c22"/>
+          <g class="eyes"><ellipse cx="38" cy="52" rx="5" ry="6" fill="#2a1c10"/><ellipse cx="62" cy="52" rx="5" ry="6" fill="#2a1c10"/></g>
+          <circle cx="75" cy="19" r="7" fill="#ffd23f"/>
+          <circle cx="73" cy="17" r="1.4" fill="#2a1c10"/>
+          <path d="M81 19 l7 -2 -5 4 z" fill="#ff9f1c"/>
+        </svg>
+      </div>
+      <div class="bubble"><div class="txt" id="capytxt">Hallo Deniz! 🌿</div></div>
       <a class="chatbtn" href="https://claude.ai" target="_blank" rel="noopener">💬 Claude</a>
     </footer>
     <div class="flag">DENIZ OS · LichtPI</div>
@@ -115,6 +133,15 @@
     const h=n.getHours();document.getElementById('greet-sub').textContent=h<11?"Guten Morgen.":h<18?"Dein Nachmittag im Blick.":"Dein Abend im Blick.";
     document.querySelector('.hello').firstChild.textContent=(h<11?"Guten Morgen, ":h<18?"Hallo, ":"Guten Abend, ");}
   tick();setInterval(tick,10000);
+
+  // Capy – das Maskottchen
+  const capytxt=document.getElementById('capytxt');
+  const capyLines=["Ich pass auf dein Zuhause auf! 🌿","Brauchst du was, Deniz?","Alles im grünen Bereich 😌","Mir geht's gut, danke der Nachfrage 🦫","Entspann dich, ich hab alles im Blick."];
+  function capyGreet(){const h=new Date().getHours();return h<11?"Guten Morgen, Deniz! 🌿":h<18?"Hey Deniz! 🦫":"Guten Abend, Deniz! 🌙";}
+  let capyTimer;
+  function capySay(msg,hold){capytxt.textContent=msg;clearTimeout(capyTimer);capyTimer=setTimeout(()=>{capytxt.textContent=capyGreet();},hold||4000);}
+  capytxt.textContent=capyGreet();
+  document.getElementById('capy').onclick=()=>capySay(capyLines[Math.floor(Math.random()*capyLines.length)]);
 
   function wxIcon(c){if(c===0)return"☀️";if(c<=2)return"🌤️";if(c===3)return"☁️";if(c===45||c===48)return"🌫️";if(c>=51&&c<=57)return"🌦️";if(c>=61&&c<=67)return"🌧️";if(c>=71&&c<=77)return"🌨️";if(c>=80&&c<=82)return"🌦️";if(c>=85&&c<=86)return"🌨️";if(c>=95)return"⛈️";return"🌡️";}
   function wxText(c){if(c===0)return"Klar";if(c<=2)return"Teils bewölkt";if(c===3)return"Bewölkt";if(c===45||c===48)return"Nebel";if(c>=51&&c<=57)return"Nieselregen";if(c>=61&&c<=67)return"Regen";if(c>=71&&c<=77)return"Schnee";if(c>=80&&c<=82)return"Schauer";if(c>=85&&c<=86)return"Schneeschauer";if(c>=95)return"Gewitter";return"–";}
@@ -147,7 +174,7 @@
       const n=document.createElement('div');n.className='n';n.textContent='💡 '+l.name;
       const bri=document.createElement('div');bri.className='bri';bri.textContent=l.on&&l.bri?Math.round(l.bri/254*100)+'%':'';
       const t=document.createElement('div');t.className='toggle'+(l.on?' on':'');
-      t.onclick=(e)=>{e.stopPropagation();const on=!t.classList.contains('on');t.classList.toggle('on',on);send(l.id,{on});};
+      t.onclick=(e)=>{e.stopPropagation();const on=!t.classList.contains('on');t.classList.toggle('on',on);send(l.id,{on});capySay(on?"Licht an! ✨":"Licht aus 🌙");};
       // Panel
       const panel=document.createElement('div');panel.className='panel'+(openId===l.id?' open':'');
       if(l.bri!=null){
@@ -174,8 +201,8 @@
     });
   }catch(e){list.innerHTML='<div class="lrow"><div class="n">LichtPI nicht erreichbar.</div></div>';}}
   loadLights();setInterval(()=>{if(!openId)loadLights();},15000);
-  document.getElementById('allOff').onclick=async()=>{try{await fetch('/api/all',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:false})});setTimeout(loadLights,400);}catch(e){}};
-  document.getElementById('allOn').onclick=async()=>{try{await fetch('/api/all',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:true})});setTimeout(loadLights,400);}catch(e){}};
+  document.getElementById('allOff').onclick=async()=>{try{await fetch('/api/all',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:false})});capySay("Alles aus. Gute Nacht! 🌙");setTimeout(loadLights,400);}catch(e){}};
+  document.getElementById('allOn').onclick=async()=>{try{await fetch('/api/all',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:true})});capySay("Alles an! ✨");setTimeout(loadLights,400);}catch(e){}};
 </script>
 </body>
 </html>
