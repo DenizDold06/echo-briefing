@@ -14,18 +14,34 @@ def http_json(url, data=None, method=None, timeout=5):
     with urllib.request.urlopen(req, data=body, timeout=timeout) as r:
         return json.loads(r.read().decode())
 
+def reachable(ip):
+    try:
+        http_json("http://%s/api/config" % ip, timeout=3)
+        return True
+    except Exception:
+        return False
+
 def find_bridge():
+    ip = None
     # 1) Offizielle Cloud-Discovery
     try:
         res = http_json("https://discovery.meethue.com", timeout=8)
         if res and res[0].get("internalipaddress"):
-            return res[0]["internalipaddress"]
+            ip = res[0]["internalipaddress"]
     except Exception:
         pass
-    # 2) Manuell eingeben
-    print("\nKonnte die Hue Bridge nicht automatisch finden.")
-    print("Die IP steht in der Hue-App unter Einstellungen > Bridge.")
-    ip = input("Bridge-IP eingeben (z. B. 192.168.178.40): ").strip()
+    print("\nDie Bridge-IP steht in der Hue-App unter Einstellungen > Hue Bridges > (Bridge antippen).")
+    if ip:
+        ok = reachable(ip)
+        print("Automatisch gefunden: %s  (%s)" % (ip, "erreichbar" if ok else "NICHT erreichbar"))
+        ans = input("Enter zum Verwenden, oder richtige IP eingeben: ").strip()
+        if ans:
+            ip = ans
+    else:
+        ip = input("Bridge-IP eingeben (z. B. 192.168.178.40): ").strip()
+    if ip and not reachable(ip):
+        print("WARNUNG: %s antwortet nicht. Wenn der Knopf-Schritt gleich scheitert," % ip)
+        print("hängen Pi und Bridge wahrscheinlich in getrennten Netzen (WLAN-Isolation).")
     return ip or None
 
 def create_user(ip):
