@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Deniz OS</title>
+<style>
+  :root{--tx:#f1f4f8;--mut:#8b94a3;--accent:#ff7a45;--accent2:#45c9ff;--card:rgba(255,255,255,.05);--card-br:rgba(255,255,255,.09);}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overflow:hidden;background:#06080b;}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+  .screen{width:960px;height:480px;flex:0 0 auto;transform-origin:center center;
+    background:radial-gradient(130% 110% at 85% -10%,#1a2130 0%,#0a0c10 55%);
+    border:1px solid rgba(255,255,255,.06);border-radius:26px;padding:20px 24px;
+    display:grid;gap:16px;grid-template-rows:auto 1fr auto;position:relative;overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.6);color:var(--tx);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;}
+  .glow{position:absolute;width:360px;height:360px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,122,69,.18),transparent 70%);top:-140px;right:-90px;pointer-events:none;}
+  header{display:flex;align-items:flex-end;justify-content:space-between;z-index:1;}
+  .hello{font-size:28px;font-weight:650;}
+  .hello span{color:var(--accent);}
+  .sub{color:var(--mut);font-size:14px;margin-top:4px;}
+  .clock{text-align:right;}
+  .time{font-size:54px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;}
+  .date{color:var(--mut);font-size:14px;margin-top:5px;}
+  .grid{display:grid;grid-template-columns:1.12fr 1fr;gap:16px;min-height:0;z-index:1;}
+  .col{display:grid;gap:16px;min-height:0;}
+  .card{background:var(--card);border:1px solid var(--card-br);border-radius:18px;padding:14px 17px;
+    display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+  .card h3{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mut);
+    font-weight:650;margin-bottom:10px;display:flex;gap:8px;align-items:center;}
+  .card h3 .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);}
+  .weather{flex:0 0 auto;}
+  .wx{display:flex;align-items:center;gap:14px;}
+  .wx .ico{font-size:34px;}.wx .temp{font-size:36px;font-weight:700;}
+  .wx .meta{color:var(--mut);font-size:12px;line-height:1.5;}
+  .agenda{flex:1 1 auto;}
+  .ev{display:flex;gap:11px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);}
+  .ev:last-child{border-bottom:0;}
+  .ev .t{font-variant-numeric:tabular-nums;color:var(--accent2);font-weight:650;font-size:14px;width:48px;flex:0 0 auto;}
+  .ev .d{font-size:13.5px;}.ev .d small{display:block;color:var(--mut);font-size:11px;margin-top:1px;}
+  .lights{flex:1 1 auto;overflow-y:auto;}
+  .lrow{display:flex;align-items:center;justify-content:space-between;padding:7px 0;}
+  .lrow .n{font-size:14px;}
+  .toggle{width:48px;height:27px;border-radius:20px;background:#2a3140;position:relative;cursor:pointer;transition:background .2s;flex:0 0 auto;}
+  .toggle::after{content:"";position:absolute;width:21px;height:21px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .2s;}
+  .toggle.on{background:var(--accent);}.toggle.on::after{left:24px;}
+  .allbtn{margin-top:8px;align-self:flex-start;border:1px solid var(--card-br);background:rgba(255,255,255,.06);
+    color:var(--tx);border-radius:12px;padding:6px 12px;font-size:12px;cursor:pointer;}
+  footer{display:flex;align-items:center;gap:14px;z-index:1;}
+  .bubble{flex:1 1 auto;background:var(--card);border:1px solid var(--card-br);border-radius:15px;
+    padding:11px 16px;height:58px;display:flex;align-items:center;}
+  .bubble .txt{font-size:13.5px;color:#d7dce4;}
+  .chatbtn{flex:0 0 auto;height:58px;padding:0 20px;border-radius:15px;text-decoration:none;
+    background:linear-gradient(145deg,#6b4bff,#9b45ff);color:#fff;font-weight:650;font-size:15px;
+    display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(123,75,255,.35);}
+  .chatbtn:active{transform:scale(.96);}
+  .flag{position:absolute;bottom:9px;right:16px;font-size:9px;color:#49505d;letter-spacing:.6px;z-index:2;}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="screen" id="screen">
+    <div class="glow"></div>
+    <header>
+      <div>
+        <div class="hello">Guten Tag, <span>Deniz</span></div>
+        <div class="sub" id="greet-sub">Dein Überblick.</div>
+      </div>
+      <div class="clock"><div class="time" id="time">--:--</div><div class="date" id="date"></div></div>
+    </header>
+    <div class="grid">
+      <div class="col">
+        <div class="card weather">
+          <h3><span class="dot"></span>Wetter · Friedrichshafen</h3>
+          <div class="wx"><div class="ico" id="wxIco">🌡️</div><div class="temp" id="wxTemp">–°</div>
+            <div class="meta" id="wxMeta">lädt …</div></div>
+        </div>
+        <div class="card agenda">
+          <h3><span class="dot"></span>Dein Tag</h3>
+          <div class="ev"><div class="t">08:30</div><div class="d">Berufsschule – LF1<small>Raum 204 · Logistik</small></div></div>
+          <div class="ev"><div class="t">13:00</div><div class="d">Mittag mit Freundin</div></div>
+          <div class="ev"><div class="t">16:30</div><div class="d">BAUR – Akten schwärzen</div></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card lights">
+          <h3><span class="dot"></span>Licht</h3>
+          <div id="lightList"><div class="lrow"><div class="n" id="lightStatus">Lampen laden …</div></div></div>
+          <button class="allbtn" id="allOff">Alle aus</button>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <div class="bubble"><div class="txt" id="bubble">Deine Lampen schaltest du oben rechts. Für echten Chat tippe auf Claude.</div></div>
+      <a class="chatbtn" href="https://claude.ai" target="_blank" rel="noopener">💬 Claude</a>
+    </footer>
+    <div class="flag">DENIZ OS · LichtPI</div>
+  </div>
+</div>
+<script>
+  const screen=document.getElementById('screen');
+  function fit(){const s=Math.min(window.innerWidth/960,window.innerHeight/480);screen.style.transform='scale('+s+')';}
+  fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));
+
+  const days=["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+  const months=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  function tick(){const n=new Date();
+    time.textContent=String(n.getHours()).padStart(2,'0')+":"+String(n.getMinutes()).padStart(2,'0');
+    date.textContent=days[n.getDay()]+", "+n.getDate()+". "+months[n.getMonth()];
+    const h=n.getHours();document.getElementById('greet-sub').textContent=h<11?"Guten Morgen – dein Überblick.":h<18?"Dein Nachmittag im Blick.":"Dein Abend im Blick.";
+    document.querySelector('.hello').firstChild.textContent=(h<11?"Guten Morgen, ":h<18?"Hallo, ":"Guten Abend, ");}
+  tick();setInterval(tick,10000);
+
+  function wxIcon(c){if(c===0)return"☀️";if(c<=2)return"🌤️";if(c===3)return"☁️";if(c===45||c===48)return"🌫️";
+    if(c>=51&&c<=57)return"🌦️";if(c>=61&&c<=67)return"🌧️";if(c>=71&&c<=77)return"🌨️";
+    if(c>=80&&c<=82)return"🌦️";if(c>=85&&c<=86)return"🌨️";if(c>=95)return"⛈️";return"🌡️";}
+  function wxText(c){if(c===0)return"Klar";if(c<=2)return"Teils bewölkt";if(c===3)return"Bewölkt";
+    if(c===45||c===48)return"Nebel";if(c>=51&&c<=57)return"Nieselregen";if(c>=61&&c<=67)return"Regen";
+    if(c>=71&&c<=77)return"Schnee";if(c>=80&&c<=82)return"Schauer";if(c>=85&&c<=86)return"Schneeschauer";if(c>=95)return"Gewitter";return"–";}
+  async function loadWeather(){try{
+    const u="https://api.open-meteo.com/v1/forecast?latitude=47.6558&longitude=9.4753&current=temperature_2m,weather_code,apparent_temperature&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBerlin";
+    const d=await (await fetch(u)).json();const c=d.current,day=d.daily;
+    wxIco.textContent=wxIcon(c.weather_code);wxTemp.textContent=Math.round(c.temperature_2m)+"°";
+    wxMeta.innerHTML=wxText(c.weather_code)+" · gefühlt "+Math.round(c.apparent_temperature)+"°<br>Max "+Math.round(day.temperature_2m_max[0])+"° · Min "+Math.round(day.temperature_2m_min[0])+"° · Regen "+day.precipitation_probability_max[0]+"%";
+  }catch(e){wxMeta.textContent="Wetter nicht erreichbar.";}}
+  loadWeather();setInterval(loadWeather,30*60*1000);
+
+  // Echte Hue-Lampen über den LichtPI
+  const list=document.getElementById('lightList');
+  async function loadLights(){try{
+    const r=await fetch('/api/lights');const data=await r.json();
+    if(data.error){list.innerHTML='<div class="lrow"><div class="n">Lampen-Fehler. Bridge gekoppelt?</div></div>';return;}
+    if(!data.length){list.innerHTML='<div class="lrow"><div class="n">Keine Lampen gefunden.</div></div>';return;}
+    list.innerHTML='';
+    data.forEach(l=>{
+      const row=document.createElement('div');row.className='lrow';
+      const n=document.createElement('div');n.className='n';n.textContent='💡 '+l.name;
+      const t=document.createElement('div');t.className='toggle'+(l.on?' on':'');
+      t.onclick=async()=>{const on=!t.classList.contains('on');t.classList.toggle('on',on);
+        try{await fetch('/api/light/'+l.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on})});}
+        catch(e){t.classList.toggle('on',!on);}};
+      row.appendChild(n);row.appendChild(t);list.appendChild(row);
+    });
+  }catch(e){list.innerHTML='<div class="lrow"><div class="n">LichtPI nicht erreichbar.</div></div>';}}
+  loadLights();setInterval(loadLights,15000);
+  document.getElementById('allOff').onclick=async()=>{
+    try{await fetch('/api/all',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:false})});loadLights();}catch(e){}};
+</script>
+</body>
+</html>
