@@ -35,18 +35,34 @@ def index():
 def lights():
     try:
         data = hue("/lights")
-        out = [{"id": lid, "name": l.get("name"), "on": l.get("state", {}).get("on", False)}
-               for lid, l in data.items()]
+        out = []
+        for lid, l in data.items():
+            s = l.get("state", {})
+            out.append({
+                "id": lid,
+                "name": l.get("name"),
+                "on": s.get("on", False),
+                "bri": s.get("bri"),
+                "hasColor": ("hue" in s or "xy" in s),
+                "hasCT": ("ct" in s),
+            })
         return jsonify(out)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/light/<lid>", methods=["POST"])
 def set_light(lid):
-    on = bool(request.json.get("on"))
+    body = request.json or {}
+    state = {}
+    for k in ("on", "bri", "hue", "sat", "ct"):
+        if k in body:
+            state[k] = body[k]
+    # Bei Helligkeit/Farbe automatisch einschalten
+    if "on" not in state and any(k in state for k in ("bri", "hue", "sat", "ct")):
+        state["on"] = True
     try:
-        hue("/lights/%s/state" % lid, data={"on": on}, method="PUT")
-        return jsonify({"ok": True, "on": on})
+        hue("/lights/%s/state" % lid, data=state, method="PUT")
+        return jsonify({"ok": True})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
