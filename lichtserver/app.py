@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 # LichtPI: liefert das Dashboard aus und schaltet die Hue-Lampen.
-import json, os, urllib.request
+import json, os, ssl, urllib.request
 from flask import Flask, jsonify, request, send_from_directory
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "config.json")
+
+CTX = ssl.create_default_context()
+CTX.check_hostname = False
+CTX.verify_mode = ssl.CERT_NONE
 
 app = Flask(__name__, static_folder=HERE)
 
@@ -14,13 +18,13 @@ def cfg():
 
 def hue(path, data=None, method="GET"):
     c = cfg()
-    url = "http://%s/api/%s%s" % (c["bridge"], c["user"], path)
+    url = "https://%s/api/%s%s" % (c["bridge"], c["user"], path)
     req = urllib.request.Request(url, method=method)
     body = None
     if data is not None:
         body = json.dumps(data).encode()
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req, data=body, timeout=5) as r:
+    with urllib.request.urlopen(req, data=body, timeout=5, context=CTX) as r:
         return json.loads(r.read().decode())
 
 @app.route("/")

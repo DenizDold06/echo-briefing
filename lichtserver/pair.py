@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 # Koppelt den LichtPI mit der Hue Bridge und speichert die Zugangsdaten.
-import json, os, sys, time, urllib.request
+import json, os, ssl, sys, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "config.json")
+
+# Hue Bridge (Pro) nutzt HTTPS mit eigenem (selbstsigniertem) Zertifikat im Heimnetz.
+CTX = ssl.create_default_context()
+CTX.check_hostname = False
+CTX.verify_mode = ssl.CERT_NONE
 
 def http_json(url, data=None, method=None, timeout=5):
     req = urllib.request.Request(url, method=method)
@@ -11,12 +16,12 @@ def http_json(url, data=None, method=None, timeout=5):
     if data is not None:
         body = json.dumps(data).encode()
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req, data=body, timeout=timeout) as r:
+    with urllib.request.urlopen(req, data=body, timeout=timeout, context=CTX) as r:
         return json.loads(r.read().decode())
 
 def reachable(ip):
     try:
-        http_json("http://%s/api/config" % ip, timeout=3)
+        http_json("https://%s/api/config" % ip, timeout=3)
         return True
     except Exception:
         return False
@@ -50,7 +55,7 @@ def create_user(ip):
     input("    Knopf gedrückt? Dann hier Enter drücken ...")
     for i in range(30):
         try:
-            res = http_json("http://%s/api" % ip, data={"devicetype": "lichtpi#deniz"}, method="POST")
+            res = http_json("https://%s/api" % ip, data={"devicetype": "lichtpi#deniz"}, method="POST")
             if isinstance(res, list) and res and "success" in res[0]:
                 return res[0]["success"]["username"]
             if isinstance(res, list) and res and "error" in res[0]:
@@ -79,7 +84,7 @@ def main():
         json.dump(cfg, f)
     # Lampen auflisten
     try:
-        lights = http_json("http://%s/api/%s/lights" % (ip, user))
+        lights = http_json("https://%s/api/%s/lights" % (ip, user))
         print("\nGekoppelt! Gefundene Lampen:")
         for lid, l in lights.items():
             print("  [%s] %s" % (lid, l.get("name")))
