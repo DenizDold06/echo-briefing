@@ -25,8 +25,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import android.speech.tts.TextToSpeech;
 
 /**
  * Capy – Geraete-Oberflaeche (Launcher) + Offline-Sprachsteuerung "Hey Capy" (Vosk).
@@ -41,11 +43,21 @@ public class MainActivity extends Activity implements RecognitionListener {
     private boolean pageReady = false, micGranted = false, voiceStarted = false;
     private boolean listening = false;
     private SpeechService speechService;
+    private TextToSpeech tts;
+    private boolean ttsReady = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        // Sprachausgabe (Capy redet). Braucht eine TTS-Stimme auf dem Geraet.
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                int r = tts.setLanguage(Locale.GERMAN);
+                ttsReady = (r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED);
+            }
+        });
 
         micGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         if (!micGranted) {
@@ -102,7 +114,14 @@ public class MainActivity extends Activity implements RecognitionListener {
                 downloadAndUnzip(MODEL_URL, getFilesDir());
             }
             Model model = new Model(modelDir.getAbsolutePath());
-            Recognizer rec = new Recognizer(model, 16000.0f);
+            // Feste Befehls-Grammatik -> deutlich bessere Trefferquote als freie Erkennung.
+            String grammar = "[\"licht an\", \"licht aus\", \"mach licht an\", \"mach licht aus\", "
+                    + "\"alles an\", \"alles aus\", \"mach alles an\", \"mach alles aus\", "
+                    + "\"heller\", \"dunkler\", \"rot\", \"blau\", \"grün\", \"gelb\", \"warm\", \"weiß\", "
+                    + "\"wetter\", \"wecker\", \"tag\", \"musik\", \"[unk]\"]";
+            Recognizer rec;
+            try { rec = new Recognizer(model, 16000.0f, grammar); }
+            catch (Exception ge) { rec = new Recognizer(model, 16000.0f); }
             speechService = new SpeechService(rec, 16000.0f);
             runOnUiThread(this::startListening);
         } catch (Exception e) {
@@ -186,6 +205,12 @@ public class MainActivity extends Activity implements RecognitionListener {
             runOnUiThread(() -> { if (listening) stopListening(); else startListening(); });
         }
         @JavascriptInterface public boolean isListening() { return listening; }
+        @JavascriptInterface public void speak(String text) {
+            if (!ttsReady || text == null) return;
+            final String clean = text.replaceAll("[^\\p{L}\\p{N} ,.:!?\\-]", " ").trim();
+            if (clean.isEmpty()) return;
+            runOnUiThread(() -> tts.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "capy"));
+        }
     }
 
     @Override
@@ -215,6 +240,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     @Override protected void onDestroy() {
         super.onDestroy();
         if (speechService != null) { speechService.stop(); speechService.shutdown(); }
+        if (tts != null) { tts.stop(); tts.shutdown(); }
     }
 
     @Override public void onBackPressed() { /* Launcher: ignorieren */ }

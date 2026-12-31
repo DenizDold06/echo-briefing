@@ -438,7 +438,8 @@
   function waveNow(){ armR.classList.remove('armwave'); requestAnimationFrame(()=>armR.classList.add('armwave')); setTimeout(()=>armR.classList.remove('armwave'),1450); }
   function wakeNow(){ avatar.classList.remove('wake'); void avatar.offsetWidth; avatar.classList.add('wake'); setTimeout(()=>avatar.classList.remove('wake'),800); }
 
-  function capSay(t,hold){ bubble.textContent=t; bubble.classList.add('show'); clearTimeout(bubble._t); bubble._t=setTimeout(()=>bubble.classList.remove('show'),hold||3000); }
+  function capSay(t,hold){ bubble.textContent=t; bubble.classList.add('show'); clearTimeout(bubble._t); bubble._t=setTimeout(()=>bubble.classList.remove('show'),hold||3000);
+    try{ if(window.CapyNative&&CapyNative.speak) CapyNative.speak(t); }catch(e){} }
   function emote(ch){ emoteEl.textContent=ch; emoteEl.classList.remove('pop'); void emoteEl.offsetWidth; emoteEl.classList.add('pop'); }
 
   const BLING=[{x:96,y:214},{x:120,y:231},{x:150,y:240},{x:180,y:231},{x:204,y:214}];
@@ -458,12 +459,18 @@
   }
   requestAnimationFrame(frame);
 
-  /* Tageszeit-Laune */
-  (function dayMood(){ const hr=new Date().getHours();
-    if(hr>=22||hr<6){ stage.classList.add('tired'); startYawn(); }
-    else if(hr>=18){ stage.classList.add('cozy'); } })();
-  function startYawn(){ setTimeout(()=>{ if(stage.classList.contains('tired')){ yawn(); startYawn(); } }, 14000+Math.random()*12000); }
+  /* Tageszeit-Laune (laufend aktualisiert, nicht nur beim Start) */
+  var _yawning=false;
+  function applyMood(){ const hr=new Date().getHours();
+    const tired=(hr>=22||hr<6), cozy=(hr>=18&&hr<22);
+    stage.classList.toggle('tired',tired);
+    stage.classList.toggle('cozy',cozy);
+    if(tired && !_yawning){ _yawning=true; yawnLoop(); }
+    if(!tired) _yawning=false;
+  }
+  function yawnLoop(){ setTimeout(()=>{ if(stage.classList.contains('tired')){ yawn(); yawnLoop(); } else _yawning=false; }, 14000+Math.random()*12000); }
   function yawn(){ stage.classList.add('yawning'); setTimeout(()=>stage.classList.remove('yawning'),1600); }
+  applyMood(); setInterval(applyMood, 60000);
 
   /* ===== HUB / MENÜ ===== */
   function toggleHub(){
@@ -480,7 +487,7 @@
     setState('speaking'); setTimeout(()=>setState('idle'),1300);
     if(name==='licht'){ capSay('Hier sind deine Lampen 💡'); loadLights(); }
     else if(name==='tag'){ capSay('Dein Tag im Überblick 📅'); }
-    else if(name==='wetter'){ capSay('So wird das Wetter 🌤️'); }
+    else if(name==='wetter'){ capSay(window._wxSay||'So wird das Wetter 🌤️', 5000); }
     else if(name==='outfit'){ capSay('Mein Kleiderschrank 👕'); }
   }
   function closeSheet(){ screen.classList.remove('menu'); screen.classList.add('hub');
@@ -519,6 +526,7 @@
     $('wxShort').textContent=wxText(c.weather_code);
     $('wxIco2').textContent=wxIcon(c.weather_code);$('wxTemp2').textContent=Math.round(c.temperature_2m)+"°";
     $('wxMeta2').innerHTML=wxText(c.weather_code)+" · gefühlt "+Math.round(c.apparent_temperature)+"°<br>Max "+Math.round(day.temperature_2m_max[0])+"° · Min "+Math.round(day.temperature_2m_min[0])+"° · Regen "+day.precipitation_probability_max[0]+"%";
+    window._wxSay="In Friedrichshafen sind es "+Math.round(c.temperature_2m)+" Grad, "+wxText(c.weather_code)+". Höchstwert "+Math.round(day.temperature_2m_max[0])+" Grad.";
   }catch(e){$('wxShort').textContent="offline";$('wxMeta2').textContent="Wetter nicht erreichbar.";setTimeout(loadWeather,8000);}}
   loadWeather();setInterval(loadWeather,15*60*1000);
 
@@ -635,11 +643,9 @@
   window.capyVoice=function(raw){
     const txt=(''+raw).toLowerCase().trim(); if(!txt) return;
     const hw=/(hey |hallo )?(capy|kapi|capi|cappy|gaby|k[äa]pi|happy|kapui)/.test(txt);
-    const hc=/(licht|lampe|alle|alles|heller|dunkler|wetter|tag|kalender|\brot\b|\bblau\b|\bgr[üu]n\b|\bgelb\b|warm|wei[sß]|\ban\b|\baus\b)/.test(txt);
-    if(hw&&!hc){ wake(); return; }
-    if(hw) awake=true;
-    if(!awake) return;
-    runCommand(txt);
+    const hc=/(licht|lampe|alle|alles|heller|dunkler|wetter|tag|kalender|wecker|alarm|spotify|musik|claude|\brot\b|\bblau\b|\bgr[üu]n\b|\bgelb\b|warm|wei[sß]|\ban\b|\baus\b)/.test(txt);
+    if(hc){ perk(earL); perk(earR); runCommand(txt); return; }   // Befehl direkt ausfuehren (ohne Weckwort)
+    if(hw){ wake(); }                                            // nur "Hey Capy" -> kurz nachfragen
   };
   window.capyVoiceState=function(on){ voiceOn=!!on; const b=$('voiceBtn'); if(b) b.classList.toggle('on',!!on); };
   if(window.CapyNative){ $('voiceBtn').onclick=function(){ try{ window.CapyNative.toggle(); }catch(e){} }; }
