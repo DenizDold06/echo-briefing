@@ -12,6 +12,14 @@ CTX.verify_mode = ssl.CERT_NONE
 
 app = Flask(__name__, static_folder=HERE)
 
+# Erlaube Zugriff aus der nativen Capy-App (file://) und von ueberall im Heimnetz
+@app.after_request
+def _cors(resp):
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    resp.headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS"
+    return resp
+
 def cfg():
     with open(CONFIG) as f:
         return json.load(f)

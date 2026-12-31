@@ -1,0 +1,49 @@
+name: Capy App bauen
+
+on:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Java 17 einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK einrichten
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: APK bauen
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: APK als Download anhaengen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Capy-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Release aktualisieren (direkter Download)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: capy-latest
+          name: Capy App (neueste Version)
+          files: android/app/build/outputs/apk/debug/app-debug.apk
