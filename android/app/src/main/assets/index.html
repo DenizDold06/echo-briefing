@@ -627,6 +627,19 @@
   function toggleVoice(){ voiceOn?stopVoice():startVoice(); }
   $('voiceBtn').onclick=toggleVoice;
 
+  /* ===== Native App-Bruecke (Vosk, offline) – ueberschreibt Web Speech, wenn in der App ===== */
+  window.capyVoice=function(raw){
+    const txt=(''+raw).toLowerCase().trim(); if(!txt) return;
+    const hw=/(hey |hallo )?(capy|kapi|capi|cappy|gaby|k[äa]pi|happy|kapui)/.test(txt);
+    const hc=/(licht|lampe|alle|alles|heller|dunkler|wetter|tag|kalender|\brot\b|\bblau\b|\bgr[üu]n\b|\bgelb\b|warm|wei[sß]|\ban\b|\baus\b)/.test(txt);
+    if(hw&&!hc){ wake(); return; }
+    if(hw) awake=true;
+    if(!awake) return;
+    runCommand(txt);
+  };
+  window.capyVoiceState=function(on){ voiceOn=!!on; const b=$('voiceBtn'); if(b) b.classList.toggle('on',!!on); };
+  if(window.CapyNative){ $('voiceBtn').onclick=function(){ try{ window.CapyNative.toggle(); }catch(e){} }; }
+
   /* ===== Skalierung auf Echo-Display ===== */
   function fit(){const s=Math.min(window.innerWidth/960,window.innerHeight/480);screen.style.transform='scale('+s+')';}
   fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));
