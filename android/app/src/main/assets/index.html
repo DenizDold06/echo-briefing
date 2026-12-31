@@ -502,7 +502,8 @@
     $('time').textContent=String(n.getHours()).padStart(2,'0')+":"+String(n.getMinutes()).padStart(2,'0');
     $('date').textContent=days[n.getDay()]+", "+n.getDate()+". "+months[n.getMonth()];
     const h=n.getHours();
-    document.querySelector('.hello').firstChild.textContent=(h<11?"Guten Morgen, ":h<18?"Hallo, ":"Guten Abend, ");}
+    let g; if(h<5)g="Gute Nacht, "; else if(h<11)g="Guten Morgen, "; else if(h<18)g="Hallo, "; else if(h<22)g="Guten Abend, "; else g="Gute Nacht, ";
+    document.querySelector('.hello').firstChild.textContent=g;}
   tick();setInterval(tick,10000);
 
   /* ===== WETTER ===== */
@@ -515,8 +516,8 @@
     $('wxShort').textContent=wxText(c.weather_code);
     $('wxIco2').textContent=wxIcon(c.weather_code);$('wxTemp2').textContent=Math.round(c.temperature_2m)+"°";
     $('wxMeta2').innerHTML=wxText(c.weather_code)+" · gefühlt "+Math.round(c.apparent_temperature)+"°<br>Max "+Math.round(day.temperature_2m_max[0])+"° · Min "+Math.round(day.temperature_2m_min[0])+"° · Regen "+day.precipitation_probability_max[0]+"%";
-  }catch(e){$('wxShort').textContent="offline";$('wxMeta2').textContent="Wetter nicht erreichbar.";}}
-  loadWeather();setInterval(loadWeather,30*60*1000);
+  }catch(e){$('wxShort').textContent="offline";$('wxMeta2').textContent="Wetter nicht erreichbar.";setTimeout(loadWeather,8000);}}
+  loadWeather();setInterval(loadWeather,15*60*1000);
 
   /* ===== LICHT (Hue) ===== */
   const COLORS=[

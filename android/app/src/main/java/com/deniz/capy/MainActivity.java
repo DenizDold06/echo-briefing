@@ -69,13 +69,20 @@ public class MainActivity extends Activity implements RecognitionListener {
                 pageReady = true;
                 maybeStartVoice();
             }
+            @Override public void onReceivedError(WebView v, android.webkit.WebResourceRequest req,
+                                                  android.webkit.WebResourceError err) {
+                // Pi nicht erreichbar -> gebuendelte Oberflaeche aus der App laden
+                if (req.isForMainFrame()) v.loadUrl("file:///android_asset/index.html");
+            }
         });
 
         // Bruecke: die Capy-Seite kann die Erkennung an/aus schalten
         web.addJavascriptInterface(new Bridge(), "CapyNative");
 
         setContentView(web);
-        web.loadUrl("file:///android_asset/index.html");
+        // Oberflaeche vom Pi laden (so brauchen Design-Aenderungen keine neue APK);
+        // faellt bei Problemen auf die in der App gebuendelte Version zurueck.
+        web.loadUrl("http://192.168.178.28/");
         hideSystemBars();
     }
 
