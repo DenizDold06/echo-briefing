@@ -155,6 +155,7 @@
     font-size:11px;text-decoration:none;transition:transform .12s,background .2s;}
   .dockbtn:active{transform:scale(.93);}
   .dockbtn .i{font-size:26px;line-height:1;}
+  .dockbtn.on{background:linear-gradient(145deg,#1f7a4d,#145c3a);border-color:#2fae6e;}
 
   /* ===== SHEETS (Menüinhalte) ===== */
   #sheetWrap{position:absolute;inset:0;z-index:6;display:none;}
@@ -343,6 +344,7 @@
       <div class="dockbtn" data-sheet="tag"><span class="i">📅</span>Tag</div>
       <div class="dockbtn" data-sheet="wetter"><span class="i">🌤️</span>Wetter</div>
       <div class="dockbtn" data-sheet="outfit"><span class="i">👕</span>Outfit</div>
+      <div class="dockbtn" id="voiceBtn"><span class="i">🎙️</span>Hey Capy</div>
       <a class="dockbtn" href="https://claude.ai" target="_blank" rel="noopener"><span class="i">💬</span>Claude</a>
     </div>
 
@@ -562,6 +564,67 @@
 
   $('allOff').onclick=async()=>{setStatus('loading');try{await fetch('/api/all',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:false})});setStatus('ok');setState('speaking');setTimeout(()=>setState('idle'),1100);emote('🌙');capSay("Alles aus. Gute Nacht! 🌙");setTimeout(loadLights,400);}catch(e){setStatus('error');capSay('Keine Verbindung 😕');}};
   $('allOn').onclick=async()=>{setStatus('loading');try{await fetch('/api/all',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:true})});setStatus('ok');setState('speaking');setTimeout(()=>setState('idle'),1100);emote('✨');capSay("Alles an! ✨");setTimeout(loadLights,400);}catch(e){setStatus('error');capSay('Keine Verbindung 😕');}};
+
+  /* ===== Gruppen-Befehle (fuer Sprache) ===== */
+  async function groupAll(payload){ setStatus('loading');
+    try{ await fetch('/api/all',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); setStatus('ok'); setTimeout(loadLights,400); }
+    catch(e){ setStatus('error'); capSay('Keine Verbindung 😕'); } }
+  function sayAct(){ setState('speaking'); setTimeout(()=>setState('idle'),1200); }
+  function allLights(on){ groupAll({on}); emote(on?'✨':'🌙'); capSay(on?'Licht an! ✨':'Licht aus 🌙'); sayAct(); }
+  function briAll(d){ groupAll({on:true,bri_inc:d}); emote('💡'); capSay(d>0?'Heller ☀️':'Dunkler 🌙'); sayAct(); }
+  function colorAll(s){ groupAll(Object.assign({on:true},s)); emote('🎨'); capSay('Farbe geändert 🎨'); sayAct(); }
+
+  /* ===== "Hey Capy" – Sprachsteuerung (Web Speech API, nur über HTTPS) ===== */
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  let recog=null, voiceOn=false, awake=false, awakeT=null;
+  function wake(){ awake=true; setState('listening'); capSay('Ja, Deniz?');
+    clearTimeout(awakeT); awakeT=setTimeout(()=>{awake=false; if(state==='listening')setState('idle');},6000); }
+  function runCommand(txt){
+    let done=true;
+    if(/(alle|alles).*(aus)/.test(txt)) allLights(false);
+    else if(/(alle|alles).*(an|ein)/.test(txt)) allLights(true);
+    else if(/heller/.test(txt)) briAll(60);
+    else if(/dunkler/.test(txt)) briAll(-60);
+    else if(/\brot\b/.test(txt)) colorAll({hue:0,sat:254});
+    else if(/\bblau\b/.test(txt)) colorAll({hue:46920,sat:254});
+    else if(/\bgr[üu]n\b/.test(txt)) colorAll({hue:25500,sat:254});
+    else if(/\bgelb\b/.test(txt)) colorAll({hue:11000,sat:254});
+    else if(/\bpink|magenta\b/.test(txt)) colorAll({hue:56100,sat:254});
+    else if(/warm/.test(txt)) colorAll({ct:400});
+    else if(/wei[sß]|normal/.test(txt)) colorAll({ct:153});
+    else if(/wetter/.test(txt)) openSheet('wetter');
+    else if(/(licht|lampe).*(aus)|aus/.test(txt)) allLights(false);
+    else if(/(licht|lampe).*(an|ein)|^an$/.test(txt)) allLights(true);
+    else if(/licht|lampe/.test(txt)) openSheet('licht');
+    else if(/tag|termin|kalender/.test(txt)) openSheet('tag');
+    else done=false;
+    if(done) awake=false;
+    else capSay('Das hab ich nicht verstanden 🤔');
+  }
+  function onSpeech(ev){
+    let txt=''; for(let i=ev.resultIndex;i<ev.results.length;i++){ if(ev.results[i].isFinal) txt+=ev.results[i][0].transcript; }
+    txt=txt.toLowerCase().trim(); if(!txt) return;
+    const hasWake=/(hey |hallo )?(capy|kapi|capi|cappy|gaby|käpi)/.test(txt);
+    const hasCmd=/(licht|lampe|alle|alles|heller|dunkler|wetter|tag|kalender|\brot\b|\bblau\b|\bgr[üu]n\b|\bgelb\b|warm|wei[sß]|\ban\b|\baus\b)/.test(txt);
+    if(hasWake && !hasCmd){ wake(); return; }
+    if(hasWake) awake=true;
+    if(!awake) return;
+    runCommand(txt);
+  }
+  function startVoice(){
+    if(!SR){ capSay('Sprache geht in diesem Browser leider nicht 😕',4500); return; }
+    if(location.protocol!=='https:'){ capSay('Für „Hey Capy" bitte über https:// öffnen 🔒',5000); return; }
+    try{
+      recog=new SR(); recog.lang='de-DE'; recog.continuous=true; recog.interimResults=false;
+      recog.onresult=onSpeech;
+      recog.onerror=(e)=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed'){ capSay('Mikrofon nicht erlaubt 🎤',4500); stopVoice(); } };
+      recog.onend=()=>{ if(voiceOn){ try{recog.start();}catch(e){} } };
+      recog.start(); voiceOn=true; $('voiceBtn').classList.add('on'); perk(earL); perk(earR); capSay('Ich höre… sag „Hey Capy" 🎙️',4000);
+    }catch(e){ capSay('Mikro-Start ging nicht 😕',3500); }
+  }
+  function stopVoice(){ voiceOn=false; $('voiceBtn').classList.remove('on'); if(recog){try{recog.stop();}catch(e){}} capSay('Mikro aus 🎙️'); }
+  function toggleVoice(){ voiceOn?stopVoice():startVoice(); }
+  $('voiceBtn').onclick=toggleVoice;
 
   /* ===== Skalierung auf Echo-Display ===== */
   function fit(){const s=Math.min(window.innerWidth/960,window.innerHeight/480);screen.style.transform='scale('+s+')';}

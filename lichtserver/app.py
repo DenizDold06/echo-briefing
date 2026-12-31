@@ -68,12 +68,33 @@ def set_light(lid):
 
 @app.route("/api/all", methods=["POST"])
 def set_all():
-    on = bool(request.json.get("on"))
+    body = request.json or {}
+    action = {}
+    for k in ("on", "bri", "hue", "sat", "ct", "bri_inc"):
+        if k in body:
+            action[k] = body[k]
+    if "on" not in action and any(k in action for k in ("bri", "hue", "sat", "ct")):
+        action["on"] = True
     try:
-        hue("/groups/0/action", data={"on": on}, method="PUT")
-        return jsonify({"ok": True, "on": on})
+        hue("/groups/0/action", data=action, method="PUT")
+        return jsonify({"ok": True})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
 if __name__ == "__main__":
+    import threading
+    from werkzeug.serving import make_server
+    cert = os.path.join(HERE, "cert.pem")
+    key = os.path.join(HERE, "key.pem")
+    # HTTPS auf 443 (noetig fuer Mikrofon / "Hey Capy"), wenn ein Zertifikat da ist
+    if os.path.exists(cert) and os.path.exists(key):
+        try:
+            sctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            sctx.load_cert_chain(cert, key)
+            https = make_server("0.0.0.0", 443, app, ssl_context=sctx)
+            threading.Thread(target=https.serve_forever, daemon=True).start()
+            print(" * LichtPI HTTPS laeuft: https://<pi-ip>/")
+        except Exception as e:
+            print(" ! HTTPS konnte nicht starten:", e)
+    # HTTP auf 80 (ohne Mikrofon nutzbar) im Hauptthread
     app.run(host="0.0.0.0", port=80)

@@ -6,7 +6,18 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 echo "== LichtPI Setup =="
 echo "Installiere Abhaengigkeiten (kann auf dem alten Pi ein paar Minuten dauern) ..."
 apt-get update -y
-apt-get install -y python3-flask
+apt-get install -y python3-flask openssl
+
+# Selbst-signiertes Zertifikat fuer HTTPS (noetig fuer Mikrofon / "Hey Capy")
+if [ ! -f "$DIR/cert.pem" ] || [ ! -f "$DIR/key.pem" ]; then
+  IP=$(hostname -I | awk '{print $1}')
+  echo "Erzeuge HTTPS-Zertifikat fuer $IP ..."
+  openssl req -x509 -newkey rsa:2048 -nodes \
+    -keyout "$DIR/key.pem" -out "$DIR/cert.pem" -days 3650 \
+    -subj "/CN=LichtPI" -addext "subjectAltName=IP:$IP" 2>/dev/null || \
+  openssl req -x509 -newkey rsa:2048 -nodes \
+    -keyout "$DIR/key.pem" -out "$DIR/cert.pem" -days 3650 -subj "/CN=LichtPI"
+fi
 
 echo
 echo "== Hue Bridge koppeln =="
@@ -41,6 +52,7 @@ systemctl restart lichtserver
 IP=$(hostname -I | awk '{print $1}')
 echo
 echo "== Fertig! =="
-echo "Dein Dashboard laeuft jetzt auf:   http://$IP/"
-echo "Auf dem Echo im Browser oeffnen:   http://$IP/"
+echo "Dashboard (ohne Mikro):   http://$IP/"
+echo "Mit Hey Capy (Mikro):     https://$IP/   <- diese Adresse im Chrome oeffnen"
+echo "   (einmalig die Zertifikat-Warnung bestaetigen + Mikrofon erlauben)"
 echo "Status pruefen mit:  systemctl status lichtserver"
