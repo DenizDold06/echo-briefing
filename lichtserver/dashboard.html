@@ -30,9 +30,9 @@
   .screen.hub .hint,.screen.menu .hint{opacity:0;}
 
   /* ===== CAPY ===== */
-  #stage{position:absolute;left:50%;top:52%;width:300px;height:360px;transform:translate(-50%,-50%);
+  #stage{position:absolute;left:50%;top:44%;width:300px;height:360px;transform:translate(-50%,-50%) scale(.9);
     transition:transform .45s cubic-bezier(.2,.8,.2,1);z-index:3;}
-  .screen.menu #stage{transform:translate(-50%,-50%) translateY(-158px) scale(.46);}
+  .screen.menu #stage{transform:translate(-50%,-50%) translateY(-150px) scale(.44);}
   #stage svg{width:100%;height:100%;overflow:visible;cursor:pointer;}
   #bubble{position:absolute;top:2%;left:50%;transform:translateX(-50%);background:#fff;color:#2a1a0e;
     padding:8px 14px;border-radius:16px;font-size:14px;font-weight:700;opacity:0;white-space:nowrap;
@@ -147,15 +147,17 @@
   .acc.on{opacity:1;}
 
   /* ===== DOCK (Capys Menü) ===== */
-  #dock{position:absolute;left:50%;bottom:40px;transform:translateX(-50%) translateY(16px);display:flex;gap:16px;
+  #dock{position:absolute;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);display:flex;gap:13px;
     opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:7;}
   .screen.hub #dock{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0);}
-  .dockbtn{width:70px;height:70px;border-radius:20px;border:1px solid var(--card-br);background:rgba(255,255,255,.06);
-    color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;
-    font-size:11px;text-decoration:none;transition:transform .12s,background .2s;}
-  .dockbtn:active{transform:scale(.93);}
-  .dockbtn .i{font-size:26px;line-height:1;}
-  .dockbtn.on{background:linear-gradient(145deg,#1f7a4d,#145c3a);border-color:#2fae6e;}
+  .dockbtn{width:80px;height:76px;border-radius:19px;border:1px solid rgba(255,255,255,.09);
+    background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.035));
+    color:#e8edf4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;cursor:pointer;
+    font-size:11px;font-weight:600;letter-spacing:.2px;text-decoration:none;box-shadow:0 8px 18px rgba(0,0,0,.32);
+    transition:transform .14s,background .2s,box-shadow .2s;}
+  .dockbtn:active{transform:scale(.9);}
+  .dockbtn .i{font-size:29px;line-height:1;filter:drop-shadow(0 2px 5px rgba(0,0,0,.4));}
+  .dockbtn.on{background:linear-gradient(160deg,#25935d,#15673f);border-color:#36c07c;box-shadow:0 8px 20px rgba(31,122,77,.5);}
 
   /* ===== SHEETS (Menüinhalte) ===== */
   #sheetWrap{position:absolute;inset:0;z-index:6;display:none;}
@@ -504,6 +506,8 @@
     let g; if(h<5)g="Gute Nacht, "; else if(h<11)g="Guten Morgen, "; else if(h<18)g="Hallo, "; else if(h<22)g="Guten Abend, "; else g="Gute Nacht, ";
     document.querySelector('.hello').firstChild.textContent=g;}
   tick();setInterval(tick,10000);
+  // Doppel-Tipp auf die Uhr lädt Capy neu (für Updates vom Pi)
+  let _ct=0; document.querySelector('.clock').addEventListener('click',()=>{ const n=Date.now(); if(n-_ct<500) location.reload(); _ct=n; });
 
   /* ===== WETTER ===== */
   function wxIcon(c){if(c===0)return"☀️";if(c<=2)return"🌤️";if(c===3)return"☁️";if(c===45||c===48)return"🌫️";if(c>=51&&c<=57)return"🌦️";if(c>=61&&c<=67)return"🌧️";if(c>=71&&c<=77)return"🌨️";if(c>=80&&c<=82)return"🌦️";if(c>=85&&c<=86)return"🌨️";if(c>=95)return"⛈️";return"🌡️";}
